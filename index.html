@@ -119,5 +119,104 @@ footer {
   T7 STAFF VERIFICATION SYSTEM
 </footer>
 
+<script>
+const API_URL = "https://t7-staff-verification-api.mzafri-mhisham.workers.dev/";
+const token = new URLSearchParams(window.location.search).get("token");
+
+document.body.innerHTML = `
+<style>
+body { font-family: Arial, sans-serif; background:#F3F6FA; margin:0; color:#333; }
+header { background:#0B4EA2; color:white; padding:25px; font-size:24px; font-weight:bold; }
+main { max-width:900px; margin:30px auto; padding:20px; }
+.card { background:white; padding:22px; margin-bottom:18px; border-radius:10px; }
+h2 { color:#083B7B; font-size:18px; }
+.item { padding:12px 0; border-bottom:1px solid #ddd; }
+.status { font-weight:bold; }
+a { color:#F57C00; }
+</style>
+<header>T7 STAFF VERIFICATION</header>
+<main id="result">
+<div class="card">Loading staff verification...</div>
+</main>
+`;
+
+const result = document.getElementById("result");
+
+function safe(value) {
+  const element = document.createElement("span");
+  element.textContent = value ?? "-";
+  return element.innerHTML;
+}
+
+function section(title, records, nameKey, dateKey, linkKey) {
+  let html = `<div class="card"><h2>${title}</h2>`;
+
+  if (!Array.isArray(records) || records.length === 0) {
+    return html + "<p>No records found.</p></div>";
+  }
+
+  records.forEach(record => {
+    const name = safe(record[nameKey]);
+    const date = safe(record[dateKey]);
+    const link = record[linkKey];
+
+    html += `<div class="item"><strong>${name}</strong><br>Expiry Date: ${date}`;
+
+    if (typeof link === "string" && /^https:\/\/ /i.test(link)) {
+      html += `<br><a href="${safe(link)}" target="_blank" rel="noopener">View Certificate</a>`;
+    } else if (typeof link === "string" && /^https:\/\//i.test(link)) {
+      html += `<br><a href="${safe(link)}" target="_blank" rel="noopener">View Certificate</a>`;
+    }
+
+    if (record.Status) {
+      html += `<br><span class="status">${safe(record.Status)}</span>`;
+    }
+
+    html += "</div>";
+  });
+
+  return html + "</div>";
+}
+
+async function loadStaff() {
+  if (!token) {
+    result.textContent = "Invalid verification link.";
+    return;
+  }
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ publicToken: token })
+    });
+
+    if (!response.ok) throw new Error("Verification failed");
+
+    const staff = await response.json();
+
+    if (!staff.staffName) throw new Error("Staff record not found");
+
+    result.innerHTML = `
+      <div class="card">
+        <h2>STAFF INFORMATION</h2>
+        <p><strong>Name:</strong> ${safe(staff.staffName)}</p>
+        <p><strong>Staff ID:</strong> ${safe(staff.staffID)}</p>
+        <p><strong>Department:</strong> ${safe(staff.department)}</p>
+        <p><strong>Position:</strong> ${safe(staff.position)}</p>
+      </div>
+      ${section("COMPETENCY CERTIFICATES", staff.competencies, "Competency", "ExpiryDate", "Certificate")}
+      ${section("TRAINING RECORDS", staff.trainingRecords, "Training", "ExpiryDate", null)}
+    `;
+  } catch (error) {
+    result.textContent = "Unable to verify staff details. Please try again.";
+  }
+}
+
+loadStaff();
+</script>
+</body>
+</html>
+
 </body>
 </html>
