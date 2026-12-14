@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T7 Staff Verification</title>
+
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -12,6 +13,7 @@ body {
   margin: 0;
   color: #333;
 }
+
 header {
   background: #0B4EA2;
   color: white;
@@ -19,25 +21,30 @@ header {
   font-size: 24px;
   font-weight: bold;
 }
+
 main {
   max-width: 900px;
   margin: 30px auto;
   padding: 20px;
 }
+
 .card {
   background: white;
   padding: 22px;
   margin-bottom: 18px;
   border-radius: 10px;
 }
+
 h2 {
   color: #083B7B;
   font-size: 18px;
 }
+
 .item {
   padding: 12px 0;
   border-bottom: 1px solid #ddd;
 }
+
 .status {
   font-weight: bold;
 }
@@ -45,11 +52,14 @@ h2 {
 </head>
 
 <body>
+
 <header>T7 STAFF VERIFICATION</header>
+
 <main id="result">Loading staff verification...</main>
 
 <script>
 const API_URL = "https://t7-staff-verification-api.mzafri-mhisham.workers.dev/";
+
 const token = new URLSearchParams(location.search).get("token");
 const result = document.getElementById("result");
 
@@ -59,44 +69,74 @@ function safe(value) {
   return el.innerHTML;
 }
 
+// Convert date to dd/mm/yyyy
+function formatDate(date) {
+  if (!date) return "-";
+
+  const p = String(date).slice(0, 10).split("-");
+
+  if (p.length !== 3 || p.some(x => !/^\d+$/.test(x))) {
+    return safe(date);
+  }
+
+  return p[2] + "/" + p[1] + "/" + p[0];
+}
+
+// Determine expiry status
 function getStatus(date) {
   if (!date) return ["NO EXPIRY DATE", "#777777"];
 
   const p = String(date).slice(0, 10).split("-");
-  if (p.length !== 3 || p.some(x => !/^\d+$/.test(x)))
-    return ["NO EXPIRY DATE", "#777777"];
 
-  const expiry = new Date(+p[0], +p[1]-1, +p[2]);
+  if (p.length !== 3 || p.some(x => !/^\d+$/.test(x))) {
+    return ["NO EXPIRY DATE", "#777777"];
+  }
+
+  const year = Number(p[0]);
+
+  // Year 2099 means no expiry
+  if (year === 2099) {
+    return ["NO EXPIRY", "#777777"];
+  }
+
+  const expiry = new Date(+p[0], +p[1] - 1, +p[2]);
+
   const today = new Date();
-  today.setHours(0,0,0,0);
+  today.setHours(0, 0, 0, 0);
 
   const limit = new Date(today);
   limit.setDate(limit.getDate() + 30);
 
   if (expiry < today) return ["EXPIRED", "#DC2626"];
   if (expiry <= limit) return ["EXPIRING SOON", "#F57C00"];
+
   return ["VALID", "#16803C"];
 }
 
+// Display competency and training records
 function section(title, records, nameKey, dateKey) {
   let html = `<div class="card"><h2>${title}</h2>`;
 
-  if (!Array.isArray(records) || !records.length)
+  if (!Array.isArray(records) || !records.length) {
     return html + "No records found.</div>";
+  }
 
   records.forEach(r => {
     const [status, color] = getStatus(r[dateKey]);
 
-    html += `<div class="item">
-      <strong>${safe(r[nameKey])}</strong><br>
-      Expiry Date: ${safe(r[dateKey])}<br>
-      <span class="status" style="color:${color}">${status}</span>
-    </div>`;
+    html += `
+      <div class="item">
+        <strong>${safe(r[nameKey])}</strong><br>
+        Expiry Date: ${formatDate(r[dateKey])}<br>
+        <span class="status" style="color:${color}">${status}</span>
+      </div>
+    `;
   });
 
   return html + "</div>";
 }
 
+// Load staff verification details
 async function loadStaff() {
   if (!token) {
     result.textContent = "Invalid verification link.";
@@ -106,13 +146,14 @@ async function loadStaff() {
   try {
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: {"Content-Type":"application/json"},
+      headers: {"Content-Type": "application/json"},
       body: JSON.stringify({publicToken: token})
     });
 
     if (!response.ok) throw new Error();
 
     const staff = await response.json();
+
     if (!staff.staffName) throw new Error();
 
     const records = [
@@ -120,12 +161,19 @@ async function loadStaff() {
       ...(staff.trainingRecords || [])
     ];
 
-    const expired = records.some(r =>
-      r.ExpiryDate && getStatus(r.ExpiryDate)[0] === "EXPIRED"
+    // Ignore 2099 and blank expiry dates for overall status
+    const recordsWithExpiry = records.filter(r =>
+      r.ExpiryDate &&
+      getStatus(r.ExpiryDate)[0] !== "NO EXPIRY" &&
+      getStatus(r.ExpiryDate)[0] !== "NO EXPIRY DATE"
     );
 
-    const expiring = records.some(r =>
-      r.ExpiryDate && getStatus(r.ExpiryDate)[0] === "EXPIRING SOON"
+    const expired = recordsWithExpiry.some(r =>
+      getStatus(r.ExpiryDate)[0] === "EXPIRED"
+    );
+
+    const expiring = recordsWithExpiry.some(r =>
+      getStatus(r.ExpiryDate)[0] === "EXPIRING SOON"
     );
 
     const overall = expired ? "EXPIRED" :
@@ -148,9 +196,21 @@ async function loadStaff() {
         <strong style="color:${color}">${overall}</strong>
       </div>
 
-      ${section("COMPETENCY CERTIFICATES", staff.competencies, "Competency", "ExpiryDate")}
-      ${section("TRAINING RECORDS", staff.trainingRecords, "Training", "ExpiryDate")}
+      ${section(
+        "COMPETENCY CERTIFICATES",
+        staff.competencies,
+        "Competency",
+        "ExpiryDate"
+      )}
+
+      ${section(
+        "TRAINING RECORDS",
+        staff.trainingRecords,
+        "Training",
+        "ExpiryDate"
+      )}
     `;
+
   } catch {
     result.textContent = "Unable to verify staff details. Please try again.";
   }
@@ -158,5 +218,6 @@ async function loadStaff() {
 
 loadStaff();
 </script>
+
 </body>
 </html>
