@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T7 Staff Verification</title>
+<title>T7 Yard Verification</title>
 
 <style>
 body {
@@ -14,12 +14,15 @@ body {
   color: #333;
 }
 
+/* Main header */
 header {
   background: #0B4EA2;
   color: white;
   padding: 25px;
   font-size: 24px;
   font-weight: bold;
+  border-bottom: 6px solid #F57C00;
+  letter-spacing: 0.5px;
 }
 
 main {
@@ -28,6 +31,7 @@ main {
   padding: 20px;
 }
 
+/* White content cards */
 .card {
   background: white;
   padding: 0 22px 22px;
@@ -37,12 +41,14 @@ main {
   box-shadow: 0 2px 6px rgba(0,0,0,0.06);
 }
 
+/* Blue section headings with orange accent */
 h2 {
   background: #0B4EA2;
   color: white;
   font-size: 17px;
   padding: 14px 22px;
   margin: 0 -22px 18px;
+  border-left: 6px solid #F57C00;
 }
 
 .item {
@@ -78,6 +84,7 @@ h2 {
   color: #DC2626;
 }
 
+/* Mobile layout */
 @media (max-width: 600px) {
   main {
     margin: 15px auto;
@@ -93,7 +100,7 @@ h2 {
 
 <body>
 
-<header>T7 STAFF VERIFICATION</header>
+<header>T7 YARD VERIFICATION</header>
 
 <main id="result">Loading staff verification...</main>
 
@@ -134,6 +141,7 @@ function getStatus(date) {
 
   const year = Number(p[0]);
 
+  // Year 2099 means no expiry
   if (year === 2099) {
     return ["NO EXPIRY", "#777777"];
   }
