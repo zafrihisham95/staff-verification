@@ -38,8 +38,9 @@ h2 {
   padding: 12px 0;
   border-bottom: 1px solid #ddd;
 }
-.status { font-weight: bold; }
-a { color: #F57C00; }
+.status {
+  font-weight: bold;
+}
 </style>
 </head>
 
@@ -77,7 +78,7 @@ function getStatus(date) {
   return ["VALID", "#16803C"];
 }
 
-function section(title, records, nameKey, dateKey, linkKey) {
+function section(title, records, nameKey, dateKey) {
   let html = `<div class="card"><h2>${title}</h2>`;
 
   if (!Array.isArray(records) || !records.length)
@@ -89,19 +90,8 @@ function section(title, records, nameKey, dateKey, linkKey) {
     html += `<div class="item">
       <strong>${safe(r[nameKey])}</strong><br>
       Expiry Date: ${safe(r[dateKey])}<br>
-      <span class="status" style="color:${color}">${status}</span>`;
-
-    const link = linkKey ? r[linkKey] : null;
-    if (typeof link === "string" && /^https:\/\//i.test(link)) {
-      const a = document.createElement("a");
-      a.href = link;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = "View Certificate";
-      html += "<br>" + a.outerHTML;
-    }
-
-    html += "</div>";
+      <span class="status" style="color:${color}">${status}</span>
+    </div>`;
   });
 
   return html + "</div>";
@@ -152,12 +142,14 @@ async function loadStaff() {
         <p><strong>Department:</strong> ${safe(staff.department)}</p>
         <p><strong>Position:</strong> ${safe(staff.position)}</p>
       </div>
+
       <div class="card">
         <h2>OVERALL COMPETENCY STATUS</h2>
         <strong style="color:${color}">${overall}</strong>
       </div>
-      ${section("COMPETENCY CERTIFICATES", staff.competencies, "Competency", "ExpiryDate", "Certificate")}
-      ${section("TRAINING RECORDS", staff.trainingRecords, "Training", "ExpiryDate", null)}
+
+      ${section("COMPETENCY CERTIFICATES", staff.competencies, "Competency", "ExpiryDate")}
+      ${section("TRAINING RECORDS", staff.trainingRecords, "Training", "ExpiryDate")}
     `;
   } catch {
     result.textContent = "Unable to verify staff details. Please try again.";
