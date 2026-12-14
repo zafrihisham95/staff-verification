@@ -1,176 +1,66 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>T7 Staff Verification</title>
-
-<style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #F3F6FA;
-  color: #333;
-}
-
-header {
-  background: #0B4EA2;
-  color: white;
-  padding: 24px;
-  border-bottom: 5px solid #F57C00;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 25px;
-}
-
-header p {
-  margin: 8px 0 0;
-  font-size: 14px;
-}
-
-.container {
-  max-width: 850px;
-  margin: 30px auto;
-  padding: 0 16px;
-}
-
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 24px;
-  margin-bottom: 20px;
-  border: 1px solid #D9E2EF;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-}
-
-h2 {
-  color: #083B7B;
-  font-size: 19px;
-  margin-top: 0;
-}
-
-.status {
-  display: inline-block;
-  padding: 8px 18px;
-  border-radius: 20px;
-  background: #E7EFFA;
-  color: #083B7B;
-  font-weight: bold;
-}
-
-.placeholder {
-  color: #777;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #777;
-  font-size: 12px;
-}
-</style>
-</head>
-
-<body>
-
-<header>
-  <h1>T7 STAFF VERIFICATION</h1>
-  <p>Staff Identification & Competency Verification</p>
-</header>
-
-<main class="container">
-
-  <section class="card">
-    <h2>STAFF INFORMATION</h2>
-    <p class="placeholder">
-      Staff information will appear here after verification.
-    </p>
-  </section>
-
-  <section class="card">
-    <h2>OVERALL COMPETENCY STATUS</h2>
-    <span class="status">AWAITING VERIFICATION</span>
-  </section>
-
-  <section class="card">
-    <h2>COMPETENCY CERTIFICATES</h2>
-    <p class="placeholder">
-      Certificate details and expiry dates will appear here.
-    </p>
-  </section>
-
-  <section class="card">
-    <h2>TRAINING RECORDS</h2>
-    <p class="placeholder">
-      CIDB and HR & Safety Induction details will appear here.
-    </p>
-  </section>
-
-</main>
-
-<footer>
-  T7 STAFF VERIFICATION SYSTEM
-</footer>
-
 <script>
 const API_URL = "https://t7-staff-verification-api.mzafri-mhisham.workers.dev/";
-const token = new URLSearchParams(window.location.search).get("token");
+const token = new URLSearchParams(location.search).get("token");
 
 document.body.innerHTML = `
 <style>
-body { font-family: Arial, sans-serif; background:#F3F6FA; margin:0; color:#333; }
-header { background:#0B4EA2; color:white; padding:25px; font-size:24px; font-weight:bold; }
-main { max-width:900px; margin:30px auto; padding:20px; }
-.card { background:white; padding:22px; margin-bottom:18px; border-radius:10px; }
-h2 { color:#083B7B; font-size:18px; }
-.item { padding:12px 0; border-bottom:1px solid #ddd; }
-.status { font-weight:bold; }
-a { color:#F57C00; }
+body {font-family:Arial;background:#F3F6FA;margin:0;color:#333}
+header {background:#0B4EA2;color:white;padding:25px;font-size:24px;font-weight:bold}
+main {max-width:900px;margin:30px auto;padding:20px}
+.card {background:white;padding:22px;margin-bottom:18px;border-radius:10px}
+h2 {color:#083B7B;font-size:18px}
+.item {padding:12px 0;border-bottom:1px solid #ddd}
+.status {font-weight:bold}
+a {color:#F57C00}
 </style>
 <header>T7 STAFF VERIFICATION</header>
-<main id="result">
-<div class="card">Loading staff verification...</div>
-</main>
+<main id="result">Loading staff verification...</main>
 `;
 
 const result = document.getElementById("result");
 
 function safe(value) {
-  const element = document.createElement("span");
-  element.textContent = value ?? "-";
-  return element.innerHTML;
+  const el = document.createElement("span");
+  el.textContent = value ?? "-";
+  return el.innerHTML;
+}
+
+function getStatus(date) {
+  if (!date) return ["NO EXPIRY DATE", "#777777"];
+
+  const p = String(date).slice(0, 10).split("-");
+  if (p.length !== 3) return ["NO EXPIRY DATE", "#777777"];
+
+  const expiry = new Date(+p[0], +p[1]-1, +p[2]);
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  const limit = new Date(today);
+  limit.setDate(limit.getDate() + 30);
+
+  if (expiry < today) return ["EXPIRED", "#DC2626"];
+  if (expiry <= limit) return ["EXPIRING SOON", "#F57C00"];
+  return ["VALID", "#16803C"];
 }
 
 function section(title, records, nameKey, dateKey, linkKey) {
   let html = `<div class="card"><h2>${title}</h2>`;
 
-  if (!Array.isArray(records) || records.length === 0) {
-    return html + "<p>No records found.</p></div>";
-  }
+  if (!Array.isArray(records) || !records.length)
+    return html + "No records found.</div>";
 
-  records.forEach(record => {
-    const name = safe(record[nameKey]);
-    const date = safe(record[dateKey]);
-    const link = record[linkKey];
+  records.forEach(r => {
+    const [status, color] = getStatus(r[dateKey]);
+    const link = linkKey ? r[linkKey] : null;
 
-    html += `<div class="item"><strong>${name}</strong><br>Expiry Date: ${date}`;
+    html += `<div class="item">
+      <strong>${safe(r[nameKey])}</strong><br>
+      Expiry Date: ${safe(r[dateKey])}<br>
+      <span class="status" style="color:${color}">${status}</span>`;
 
-    if (typeof link === "string" && /^https:\/\/ /i.test(link)) {
+    if (typeof link === "string" && /^https:\/\//i.test(link))
       html += `<br><a href="${safe(link)}" target="_blank" rel="noopener">View Certificate</a>`;
-    } else if (typeof link === "string" && /^https:\/\//i.test(link)) {
-      html += `<br><a href="${safe(link)}" target="_blank" rel="noopener">View Certificate</a>`;
-    }
-
-    if (record.Status) {
-      html += `<br><span class="status">${safe(record.Status)}</span>`;
-    }
 
     html += "</div>";
   });
@@ -187,15 +77,33 @@ async function loadStaff() {
   try {
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ publicToken: token })
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({publicToken:token})
     });
 
-    if (!response.ok) throw new Error("Verification failed");
+    if (!response.ok) throw new Error();
 
     const staff = await response.json();
+    if (!staff.staffName) throw new Error();
 
-    if (!staff.staffName) throw new Error("Staff record not found");
+    const allRecords = [
+      ...(staff.competencies || []),
+      ...(staff.trainingRecords || [])
+    ];
+
+    const expired = allRecords.some(r =>
+      r.ExpiryDate && getStatus(r.ExpiryDate)[0] === "EXPIRED"
+    );
+
+    const expiring = allRecords.some(r =>
+      r.ExpiryDate && getStatus(r.ExpiryDate)[0] === "EXPIRING SOON"
+    );
+
+    const overall = expired ? "EXPIRED" :
+      expiring ? "EXPIRING SOON" : "VALID";
+
+    const overallColor = expired ? "#DC2626" :
+      expiring ? "#F57C00" : "#16803C";
 
     result.innerHTML = `
       <div class="card">
@@ -205,18 +113,17 @@ async function loadStaff() {
         <p><strong>Department:</strong> ${safe(staff.department)}</p>
         <p><strong>Position:</strong> ${safe(staff.position)}</p>
       </div>
-      ${section("COMPETENCY CERTIFICATES", staff.competencies, "Competency", "ExpiryDate", "Certificate")}
-      ${section("TRAINING RECORDS", staff.trainingRecords, "Training", "ExpiryDate", null)}
+      <div class="card">
+        <h2>OVERALL COMPETENCY STATUS</h2>
+        <strong style="color:${overallColor}">${overall}</strong>
+      </div>
+      ${section("COMPETENCY CERTIFICATES",staff.competencies,"Competency","ExpiryDate","Certificate")}
+      ${section("TRAINING RECORDS",staff.trainingRecords,"Training","ExpiryDate",null)}
     `;
-  } catch (error) {
+  } catch {
     result.textContent = "Unable to verify staff details. Please try again.";
   }
 }
 
 loadStaff();
 </script>
-</body>
-</html>
-
-</body>
-</html>
